@@ -8,7 +8,7 @@
   <style>
     :root {
       --bg: #f6f8fa; --card: #ffffff; --ink: #1f2d3a; --sub: #54636f; --line: #d5dde4;
-      --main: #1f5fbf; --main-dark: #174a96; --answer: #e9f4f1; --answer-ink: #0b5a50;
+      --main: #1f5fbf; --main-dark: #174a96;
     }
     * { box-sizing: border-box; margin: 0; }
     body {
@@ -18,8 +18,7 @@
       font-family: "BIZ UDPGothic", "Noto Sans JP", "Hiragino Sans", "Yu Gothic", Meiryo, sans-serif;
     }
     .unit { color: var(--main); font-size: .85rem; font-weight: 700; }
-    h1 { font-size: clamp(1.3rem, 5vw, 1.8rem); line-height: 1.4; text-wrap: balance; word-break: auto-phrase; }
-    .lead { margin: 6px 0 14px; color: var(--sub); word-break: auto-phrase; }
+    h1 { font-size: clamp(1.3rem, 5vw, 1.8rem); line-height: 1.4; margin-bottom: 10px; }
     canvas { display: block; width: 100%; }
     button {
       min-height: 48px; padding: 10px 20px; border: 0; border-radius: 10px;
@@ -28,16 +27,24 @@
     button:hover { background: var(--main-dark); }
     button:disabled { background: #dfe5ea; color: #54636f; cursor: default; }
     button:focus-visible, a:focus-visible { outline: 3px solid #f0a63a; outline-offset: 2px; }
-    .go { display: block; width: 100%; margin: 14px 0 10px; font-size: 1.1rem; }
-    .say { min-height: 3.3em; word-break: auto-phrase; }
-    .point { margin: 8px 0 12px; padding: 14px 16px; border-radius: 12px; background: #e9edf1; color: var(--sub); }
-    .point.open { background: var(--answer); color: var(--answer-ink); }
-    .point h2 { font-size: .85rem; }
-    .point p { word-break: auto-phrase; }
-    .point .key { font-size: 1.12rem; font-weight: 700; line-height: 1.6; }
-    .point:not(.open) .hide, .point.open .wait { display: none; }
-    .note, footer { color: var(--sub); font-size: .82rem; }
-    footer { margin-top: 14px; }
+    .ctrl { display: grid; grid-template-columns: 2fr 1fr; gap: 10px; margin: 12px 0; }
+    .ctrl button { font-size: 1.1rem; }
+    .ctrl .sub { background: #fff; color: var(--main); box-shadow: inset 0 0 0 2px var(--main); }
+    .ctrl .sub:hover { background: #e6ecf2; }
+
+    /* 黒板（まとめ）。観察が終わると .open が付いて、答えが出る */
+    .board {
+      display: grid; place-content: center; min-height: 112px; padding: 12px 14px;
+      border: 5px solid #b08a5b; border-radius: 6px; background: #23523f; color: #fff;
+      text-align: center; font-size: clamp(1.1rem, 4.6vw, 1.4rem); font-weight: 700; line-height: 1.7;
+    }
+    .board b { color: #ffe27a; }
+    .board:not(.open) .hide, .board.open .wait { display: none; }
+    .board .wait { font-size: 2rem; opacity: .6; }
+    .key { margin-top: 8px; text-align: center; font-weight: 700; }
+    .key span { white-space: nowrap; }
+    .key .hot { margin-right: 1em; color: #a85a00; }
+    footer { margin-top: 12px; font-size: .82rem; }
     footer a { color: var(--main); }
 
     /* 化学式は Arial、数値と単位は Times New Roman（教科書の組み方） */
@@ -61,38 +68,34 @@
 </head>
 <body>
   <header>
-    <p class="unit">化学　電離平衡</p>
-    <h1>同じ濃度なのに、酢酸の <span class="chem">H<sup>+</sup></span> が少ないのは、なぜ？</h1>
-    <p class="lead">塩化水素と酢酸の分子を <span class="num">20</span> 個ずつ、同じ量の水に溶かします。</p>
+    <p class="unit">電離平衡</p>
+    <h1>酢酸の <span class="chem">H<sup>+</sup></span> は、なぜ少ない？</h1>
   </header>
   <main>
     <div class="pair">
       <section class="box">
-        <h2>塩化水素（強酸）</h2>
+        <h2>強酸</h2>
         <canvas id="cv0" role="img" aria-label="塩化水素を水に溶かすビーカー"></canvas>
         <p class="eq chem">HCl ⟶ <span class="h">H<sup>+</sup></span> + <span class="cl">Cl<sup>−</sup></span></p>
-        <p class="rate">電離した割合<span><span class="num" id="pct0">0</span> <span class="num">%</span></span></p>
+        <p class="rate">電離<span><span class="num" id="pct0">0</span> <span class="num">%</span></span></p>
         <div class="track"><div class="bar" id="bar0"></div></div>
       </section>
       <section class="box">
-        <h2>酢酸（弱酸）</h2>
+        <h2>弱酸</h2>
         <canvas id="cv1" role="img" aria-label="酢酸を水に溶かすビーカー"></canvas>
         <p class="eq chem">CH<sub>3</sub>COOH ⇄ <span class="ac">CH<sub>3</sub>COO<sup>−</sup></span> + <span class="h">H<sup>+</sup></span></p>
-        <p class="rate">電離した割合<span><span class="num" id="pct1">0</span> <span class="num">%</span></span></p>
+        <p class="rate">電離<span><span class="num" id="pct1">0</span> <span class="num">%</span></span></p>
         <div class="track"><div class="bar" id="bar1"></div></div>
       </section>
     </div>
-    <button class="go" id="go">水に溶かす</button>
-    <p class="say" id="say" aria-live="polite">分子が <span class="chem">H<sup>+</sup></span> を出して、イオンに分かれることを「電離」といいます。</p>
-    <section class="point" id="point">
-      <h2>わかったこと</h2>
-      <p class="wait">水に溶かして、確かめよう。</p>
-      <p class="key hide">弱酸の電離は、もとの分子に戻る反応とつり合う。だから、一部だけが電離した状態になる。これが電離平衡。</p>
-      <p class="hide">電離が止まったのではありません。分かれる反応と戻る反応が、同じ速さで続いています。</p>
+    <div class="ctrl"><button id="go"></button><button id="again" class="sub">最初から</button></div>
+    <section class="board" id="board" aria-live="polite">
+      <p class="wait">？</p>
+      <p class="hide">弱酸 … <b>一部だけ</b>電離</p>
+      <p class="hide">電離 ⇄ 戻る　つり合い ＝ <b>電離平衡</b></p>
     </section>
-    <p class="note">水分子は省いています。酢酸の割合は、約 <span class="num">0.0024&nbsp;mol/L</span> のときの値です。</p>
   </main>
-  <footer><a href="https://k2ka3711.github.io/chem_apps/">化学 学習アプリポータル</a></footer>
+  <footer><a href="https://k2ka3711.github.io/chem_apps/">アプリ一覧</a></footer>
 
   <script>
     /* ---------- 共通の部品 ---------- */
@@ -166,18 +169,33 @@
     }
 
     // くり返し計算して描く。step(dt) が false を返したら止まる
+    const H_STEP = 1 / 60;
     let playId = 0;
-    function play(step) {
-      const id = ++playId, H = 1 / 120;
+    function play(step, onEnd) {
+      const id = ++playId;
       let last = performance.now(), rest = 0;
       requestAnimationFrame(function frame(now) {
         if (id !== playId) return;
         rest += Math.min(0.1, (now - last) / 1000); last = now;
         let go = true;
-        while (go && rest >= H) { go = step(H) !== false; rest -= H; }
+        while (go && rest >= H_STEP) { go = step(H_STEP) !== false; rest -= H_STEP; }
         draw();
-        if (go) requestAnimationFrame(frame);
+        if (go) requestAnimationFrame(frame); else if (onEnd) onEnd();
       });
+    }
+
+    // スタート・一時停止・最初から のボタン
+    function setupControls(startText, reset, step) {
+      const go = $("go"); let state;
+      const set = (s) => { state = s; go.textContent = { ready: startText, run: "一時停止", pause: "つづける", end: "もう一度" }[s]; };
+      const first = () => { playId++; reset(); $("board").classList.remove("open"); set("ready"); draw(); };
+      go.onclick = () => {
+        if (state === "run") { playId++; set("pause"); return; }
+        if (state === "end") first();
+        set("run"); play(step, () => set("end"));
+      };
+      $("again").onclick = first;
+      first();
     }
     // 粒子の上に化学式を書く（charge は右上の電荷）
     function name(ctx, x, y, text, charge, size) {
@@ -283,8 +301,7 @@
 
       if (!settled && time > 7) {
         settled = true;
-        $("say").innerHTML = '酢酸では、一部が電離しても、<span class="chem">H<sup>+</sup></span> と <span class="chem">CH<sub>3</sub>COO<sup>−</sup></span> が出会って分子に戻っています。赤い輪が電離、青い輪が戻ったところです。';
-        $("point").classList.add("open");
+        $("board").classList.add("open");
       }
     }
 
@@ -314,13 +331,7 @@
       share.forEach((s, i) => { $("pct" + i).textContent = Math.round(100 * s); $("bar" + i).style.width = 100 * s + "%"; });
     }
 
-    $("go").onclick = () => {
-      reset();
-      $("go").textContent = "もう一度溶かす";
-      $("say").textContent = "塩化水素は、すべての分子が電離します。酢酸はどうでしょう。";
-      play(step);
-    };
-    reset();
+    setupControls("水に溶かす", reset, step);
   </script>
 </body>
 </html>
